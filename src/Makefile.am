@@ -177,6 +177,11 @@ NATIVEPATH=`pwd`/share/strategoxt/linux/
 endif
 if TEST_MACOSX
 NATIVEPATH=`pwd`/share/strategoxt/macosx/
+MACOS_NATIVE_TOOLS=prepare-macos-native-tools
+
+.PHONY: prepare-macos-native-tools
+prepare-macos-native-tools: strategoxt.jar
+	./get-stratego-jar.sh
 endif
 
 NATIVEPATHOPTION=-Xnativepath $(NATIVEPATH)
@@ -188,16 +193,16 @@ SDF2RTG=$(STRTOOL) org.strategoxt.tools.main-sdf2rtg $(NATIVEPATHOPTION)
 RTG2SIG=$(STRTOOL) org.strategoxt.tools.main-rtg2sig
 PARSEPPTABLE=$(STRTOOL) org.strategoxt.tools.main-parse-pp-table
 
-Mix%.sdf : %.def
+Mix%.sdf : %.def | $(MACOS_NATIVE_TOOLS)
 	$(GENSDFMIX) -i $< --main `basename $*` --name Mix`basename $*` -o $@
 
 %.def : %.sdf
 	$(PACKSDF) -i $< -o $@ -I share/strategoxt/stratego-front/sdf/
 
-%.tbl : %.def
+%.tbl : %.def | $(MACOS_NATIVE_TOOLS)
 	$(SDF2TABLE) -m `basename $*` -i $< -o $@
 	
-%.rtg : %.def
+%.rtg : %.def | $(MACOS_NATIVE_TOOLS)
 	$(SDF2RTG) --main `basename $*` --ignore-missing-cons -i $< -o $@
 	
 %.str : %.rtg

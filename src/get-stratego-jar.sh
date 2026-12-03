@@ -1,3 +1,6 @@
+#!/bin/sh
+set -e
+
 if [ ! -f share/strategoxt/strategoxt/strategoxt.jar ]; then
   wget http://artifacts.metaborg.org/service/local/repositories/releases/content/org/metaborg/strategoxt-distrib/1.5.0/strategoxt-distrib-1.5.0-bin.tar
   tar -xf strategoxt-distrib-1.5.0-bin.tar
@@ -19,13 +22,21 @@ fi
 # 
 if [ ! -f share/strategoxt/macosx/sdf2table-macosx ]; then
   mv share/strategoxt/macosx/sdf2table share/strategoxt/macosx/sdf2table-macosx
+fi
+if [ ! -f share/strategoxt/macosx/sdf2table-linux ]; then
   cp share/strategoxt/linux/sdf2table share/strategoxt/macosx/sdf2table-linux
-  cp ./x64-macosx-docker_sdf2table share/strategoxt/macosx/sdf2table
-  chmod +x share/strategoxt/macosx/sdf2table
 fi
 if [ ! -f share/strategoxt/macosx/implodePT-macosx ]; then
   mv share/strategoxt/macosx/implodePT share/strategoxt/macosx/implodePT-macosx
+fi
+if [ ! -f share/strategoxt/macosx/implodePT-linux ]; then
   cp share/strategoxt/linux/implodePT share/strategoxt/macosx/implodePT-linux
+fi
+if ! cmp -s ./x64-macosx-docker_sdf2table share/strategoxt/macosx/sdf2table; then
+  cp ./x64-macosx-docker_sdf2table share/strategoxt/macosx/sdf2table
+  chmod +x share/strategoxt/macosx/sdf2table
+fi
+if ! cmp -s ./x64-macosx-docker_implodePT share/strategoxt/macosx/implodePT; then
   cp ./x64-macosx-docker_implodePT share/strategoxt/macosx/implodePT
   chmod +x share/strategoxt/macosx/implodePT
 fi

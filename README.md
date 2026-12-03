@@ -11,6 +11,10 @@ See also [how to get WebDSL in Eclipse][2].
 
 `brew install wget autoconf automake maven ant nailgun`
 
+On modern macOS, the bundled 32-bit Stratego tools require Python 3 and a
+running Docker installation with support for `linux/386` containers. The first
+build creates a local Docker image and downloads its base image and packages.
+
 
 ### ECJ (reduce heap usage)
 
