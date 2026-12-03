@@ -8,8 +8,6 @@ WEBDSL_TEMPLATES= \
   $(wildcard new_project/images/*.*) \
   template-java-servlet/webdsl-reindex \
   $(wildcard template-java-servlet/build.*) \
-  $(wildcard template-java-servlet/lib/*.jar) \
-  $(wildcard template-java-servlet/lib-test/*.jar) \
   $(wildcard template-java-servlet/licenses/*) \
   $(wildcard template-java-servlet/src-template/*.properties) \
   $(wildcard template-java-servlet/src-template/*.xml) \
@@ -26,22 +24,22 @@ WEBDSL_TEMPLATES= \
 EXTRA_DIST = \
   webdsl.bat \
   webdsl-eclipseplugin.bat \
+  sync-libraries.xml \
+  template-java-servlet/lib/pom.xml \
+  template-java-servlet/lib-test/pom.xml \
+  $(wildcard template-java-servlet/bundled/*.jar) \
+  $(wildcard template-java-servlet/bundled-test/*.jar) \
+  test-library-sync.sh \
   $(WEBDSL_TEMPLATES) \
   testnewproject.sh
   
-TESTS = testnewproject.sh
+TESTS = testnewproject.sh test-library-sync.sh
 
-COMPILE_JARS = template-java-servlet/lib/webdsl-support.jar template-java-servlet/lib/webdsl-built-ins.jar 
+COMPILE_JARS = template-java-servlet/generated/lib/webdsl-support.jar template-java-servlet/generated/lib/webdsl-built-ins.jar
 
-# Note:
-#   $(filter-out template-java-servlet/lib/webdsl-support.jar,$(WEBDSL_TEMPLATES)) \
-#	  template-java-servlet/lib/webdsl-support.jar \
-# is not the same as
-#   $(WEBDSL_TEMPLATES)
-# the latter does not trigger the template-java-servlet/lib/webdsl-support.jar target if it was not build before
+# JARs are installed by install-data-hook after Maven has refreshed them.
 nobase_dist_pkgdata_DATA = \
-  $(filter-out template-java-servlet/lib/webdsl-support.jar,$(WEBDSL_TEMPLATES)) \
-  template-java-servlet/lib/webdsl-support.jar \
+  $(WEBDSL_TEMPLATES) \
   webdsl-build.xml \
   webdsl-build-command.xml \
   webdsl-build-deploy.xml \
@@ -63,23 +61,28 @@ JAVA_RUNTIME_DEPS = \
   $(wildcard $(top_srcdir)/java-runtime/src/*/*/*/*/*/*.java) \
   $(wildcard $(top_srcdir)/java-runtime/src/*/*/*/*/*/*/*.java)
   
-template-java-servlet/lib/webdsl-support.jar : $(JAVA_RUNTIME_DEPS) template-java-servlet/lib/pom.xml template-java-servlet/lib-test/pom.xml
+all-local: template-java-servlet/generated/lib/webdsl-support.jar
+
+template-java-servlet/generated/lib/webdsl-support.jar : $(JAVA_RUNTIME_DEPS) template-java-servlet/lib/pom.xml template-java-servlet/lib-test/pom.xml sync-libraries.xml $(wildcard template-java-servlet/bundled/*.jar) $(wildcard template-java-servlet/bundled-test/*.jar)
 # update jar files
 	cd $(top_srcdir)/src/org/webdsl/dsl/project/template-java-servlet/lib/ && \
-	mvn dependency:copy-dependencies -DoutputDirectory=./
+	mvn clean dependency:copy-dependencies -DoutputDirectory=target/dependency
 	cd $(top_srcdir)/src/org/webdsl/dsl/project/template-java-servlet/lib-test/ && \
-	mvn dependency:copy-dependencies -DoutputDirectory=./
+	mvn clean dependency:copy-dependencies -DoutputDirectory=target/dependency
+	ant -f $(srcdir)/sync-libraries.xml assemble
 # compile java runtime classes
 	ant -f $(top_srcdir)/java-runtime/build.xml deploy
+	ant -f $(srcdir)/sync-libraries.xml clean-legacy
 
 # precompile built-in.app, see precompile-built-ins
-install-data-hook:
+install-data-hook: template-java-servlet/generated/lib/webdsl-support.jar
+	ant -f $(srcdir)/sync-libraries.xml -Ddestination="$(DESTDIR)$(pkgdatadir)/template-java-servlet" install
 	echo 'precompiling built-in.app'
-	$(shell cd $(top_srcdir)/precompile-built-ins/; $(bindir)/webdsl cleanall check &> compile_output.txt)
+	(cd $(top_srcdir)/precompile-built-ins/ && "$(bindir)/webdsl" cleanall check > compile_output.txt 2>&1) || { cat $(top_srcdir)/precompile-built-ins/compile_output.txt; exit 1; }
 	cat $(top_srcdir)/precompile-built-ins/compile_output.txt
 	echo 'finished precompiling built-in.app'
 	ant -f $(top_srcdir)/precompile-built-ins/build.xml deploy
-	cp template-java-servlet/lib/webdsl-built-ins.jar $(pkgdatadir)/template-java-servlet/lib 
+	cp template-java-servlet/generated/lib/webdsl-built-ins.jar $(pkgdatadir)/template-java-servlet/lib
 #
 # extra files needed to be able to build the Eclipse plugin directly from compiler build output (e.g. using http://hydra.nixos.org/job/webdsl/trunk/buildJavaZip)
 #

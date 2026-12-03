@@ -52,6 +52,21 @@ You can check the current version of your WebDSL installation:
 
 It will report the hash of the commit from which WebDSL was built.
 
+Maven dependencies are refreshed in separate `target/dependency` directories
+when their POMs change. Bundled JARs live in `bundled` and `bundled-test`, and
+the build assembles both sets into `generated/lib` and `generated/lib-test`.
+WebDSL's generated JARs are added to the assembled libraries.
+
+When an installation or application library directory contains JARs absent
+from its current inputs, WebDSL lists them and asks whether to remove them.
+The first build also asks about JARs left in the former source library
+directories; those files are no longer used by the build.
+Application JARs supplied by the project's `lib` directories are preserved.
+Answer `n` to keep the listed files and continue, or `y` to remove them. With
+no response, the listed files are removed after 15 seconds, including in
+unattended builds. This also applies to unrecognized JARs in existing
+installations and `.servletapp/WEB-INF/lib`.
+
 > *Note*: If you get this error when invoking `make`:
 >
 >     Making all in src
@@ -64,12 +79,6 @@ It will report the hash of the commit from which WebDSL was built.
 >     git clean -fXd
 >
 > Then reissue the commands for building WebDSL.
-
-> *Note*: When you change the JAR libraries, remove the existing WebDSL install
-> directory or you might end up with duplicate JARs. The install directory is
-> at `$PREFIX/share/webdsl/`, for example `/usr/local/share/webdsl/` depending
-> on how you invoked `.configure`.
-
 
 ## Build and run a WebDSL application
 
